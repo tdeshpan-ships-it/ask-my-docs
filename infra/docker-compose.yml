@@ -1,0 +1,56 @@
+services:
+  opensearch:
+    image: opensearchproject/opensearch:2.13.0
+    container_name: ask-my-docs-opensearch
+    environment:
+      - discovery.type=single-node
+      - bootstrap.memory_lock=true
+      - "OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m"
+      - DISABLE_SECURITY_PLUGIN=true
+      - DISABLE_INSTALL_DEMO_CONFIG=true
+    ulimits:
+      memlock: { soft: -1, hard: -1 }
+      nofile: { soft: 65536, hard: 65536 }
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
+    ports:
+      - "9200:9200"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  dashboards:
+    image: opensearchproject/opensearch-dashboards:2.13.0
+    container_name: ask-my-docs-dashboards
+    environment:
+      - 'OPENSEARCH_HOSTS=["http://opensearch:9200"]'
+      - DISABLE_SECURITY_DASHBOARDS_PLUGIN=true
+    ports:
+      - "5601:5601"
+    depends_on:
+      opensearch:
+        condition: service_healthy
+
+  app:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    container_name: ask-my-docs-app
+    environment:
+      - RAG_VECTORSTORE_PROVIDER=opensearch
+      - RAG_OPENSEARCH_URL=http://opensearch:9200
+      - RAG_INDEX_NAME=ask-my-docs
+      - RAG_EMBEDDER_PROVIDER=hashing
+      - RAG_RERANKER_PROVIDER=lexical
+      - RAG_LLM_PROVIDER=stub
+      - RAG_INGEST_API_KEY=local-dev-key
+    ports:
+      - "8000:8000"
+    depends_on:
+      opensearch:
+        condition: service_healthy
+
+volumes:
+  opensearch-data:
