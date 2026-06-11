@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ask-my-docs"
+version = "0.1.0"
+description = "Domain-specific Ask My Docs RAG service with hybrid retrieval, citation enforcement, and CI-gated evaluation."
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "pydantic>=2.6",
+    "pydantic-settings>=2.2",
+    "opensearch-py>=2.5",
+    "anthropic>=0.25",
+    "httpx>=0.27",
+    "langgraph>=0.1",
+    "python-dotenv>=1.0",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+loaders = ["pypdf>=4.0", "python-docx>=1.1", "beautifulsoup4>=4.12"]
+local-models = ["sentence-transformers>=2.7"]
+dev = ["pytest>=8.1", "ruff>=0.4"]
+
+[project.scripts]
+rag-ingest = "rag.ingest.pipeline:main"
+rag-query = "rag.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+"eval/run_eval.py" = ["E402"]
+"tests/**" = ["E402"]
